@@ -28,6 +28,13 @@ type requestSavedMsg struct {
 	err     error
 }
 
+var supportedMethods = []domain.HTTPMethod{
+	"GET",
+	"POST",
+	"PUT",
+	"DELETE",
+}
+
 func (m *model) Init() tea.Cmd {
 	return loadCollections(m.store)
 }
@@ -95,6 +102,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.headerOriginalKey = ""
 		m.headerCursor = 0
 
+		m.editingMethod = false
+		m.methodDraft = ""
+		m.methodIndex = 0
+
 		m.editingBody = false
 		m.bodyDraft = ""
 		m.bodyCursor = 0
@@ -116,6 +127,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		if m.saving {
 			return m, nil
+		}
+
+		if m.editingMethod {
+			return m, m.handleMethodInput(msg)
 		}
 
 		if m.editingURL {
@@ -197,6 +212,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.startHeaderEditing()
 				case fieldBody:
 					m.startBodyEditing()
+				case fieldMethod:
+					m.startMethodEditing()
 				}
 			}
 		}
@@ -214,6 +231,65 @@ func (m *model) startURLEditing() {
 	m.urlCursor = len([]rune(m.urlDraft))
 	m.editingURL = true
 	m.err = nil
+}
+
+func (m *model) startMethodEditing() {
+	if m.activeRequest == nil {
+		return
+	}
+
+	m.methodIndex = 0
+
+	for i, method := range supportedMethods {
+		if method == m.activeRequest.Method {
+			m.methodIndex = i
+			break
+		}
+	}
+
+	m.methodDraft = supportedMethods[m.methodIndex]
+	m.editingMethod = true
+	m.err = nil
+}
+
+func (m *model) handleMethodInput(msg tea.KeyPressMsg) tea.Cmd {
+	saveKey, _ := saveShortcut()
+
+	switch msg.String() {
+	case "esc":
+		m.editingMethod = false
+		m.methodDraft = ""
+		m.methodIndex = 0
+		m.err = nil
+
+	case "j", "down":
+		m.methodIndex = (m.methodIndex + 1) % len(supportedMethods)
+		m.methodDraft = supportedMethods[m.methodIndex]
+
+	case "k", "up":
+		m.methodIndex--
+
+		if m.methodIndex < 0 {
+			m.methodIndex = len(supportedMethods) - 1
+		}
+
+		m.methodDraft = supportedMethods[m.methodIndex]
+
+	case saveKey:
+		if m.activeRequest == nil {
+			return nil
+		}
+
+		request := *m.activeRequest
+		request.Method = m.methodDraft
+
+		m.saving = true
+		m.err = nil
+
+		return saveRequest(m.store, request)
+	}
+
+	return nil
 }
 
 func (m *model) handleURLInput(msg tea.KeyPressMsg) tea.Cmd {

@@ -62,6 +62,10 @@ type model struct {
 
 	selectedHeader int
 
+	editingMethod bool
+	methodDraft   domain.HTTPMethod
+	methodIndex   int
+
 	headerDraftKey    string
 	headerDraftValue  string
 	headerOriginalKey string

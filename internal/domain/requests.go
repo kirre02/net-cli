@@ -9,13 +9,10 @@ import (
 type HTTPMethod string
 
 const (
-	MethodGet     HTTPMethod = http.MethodGet
-	MethodPost    HTTPMethod = http.MethodPost
-	MethodPut     HTTPMethod = http.MethodPut
-	MethodPatch   HTTPMethod = http.MethodPatch
-	MethodDelete  HTTPMethod = http.MethodDelete
-	MethodHead    HTTPMethod = http.MethodHead
-	MethodOptions HTTPMethod = http.MethodOptions
+	MethodGet    HTTPMethod = http.MethodGet
+	MethodPost   HTTPMethod = http.MethodPost
+	MethodPut    HTTPMethod = http.MethodPut
+	MethodDelete HTTPMethod = http.MethodDelete
 )
 
 var (
@@ -44,8 +41,8 @@ func (r Request) Validate() error {
 	}
 
 	switch r.Method {
-	case MethodGet, MethodPost, MethodPut, MethodPatch,
-		MethodDelete, MethodHead, MethodOptions:
+	case MethodGet, MethodPost, MethodPut,
+		MethodDelete:
 		return nil
 	default:
 		return ErrInvalidMethod

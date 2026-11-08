@@ -56,13 +56,10 @@ var (
 )
 
 var methodStyles = map[domain.HTTPMethod]lipgloss.Style{
-	domain.MethodGet:     lipgloss.NewStyle().Foreground(lipgloss.Color("42")),
-	domain.MethodPost:    lipgloss.NewStyle().Foreground(lipgloss.Color("214")),
-	domain.MethodPut:     lipgloss.NewStyle().Foreground(lipgloss.Color("39")),
-	domain.MethodPatch:   lipgloss.NewStyle().Foreground(lipgloss.Color("51")),
-	domain.MethodDelete:  lipgloss.NewStyle().Foreground(lipgloss.Color("196")),
-	domain.MethodHead:    lipgloss.NewStyle().Foreground(lipgloss.Color("141")),
-	domain.MethodOptions: lipgloss.NewStyle().Foreground(lipgloss.Color("245")),
+	domain.MethodGet:    lipgloss.NewStyle().Foreground(lipgloss.Color("42")),
+	domain.MethodPost:   lipgloss.NewStyle().Foreground(lipgloss.Color("214")),
+	domain.MethodPut:    lipgloss.NewStyle().Foreground(lipgloss.Color("39")),
+	domain.MethodDelete: lipgloss.NewStyle().Foreground(lipgloss.Color("196")),
 }
 
 func renderMethod(method domain.HTTPMethod) string {

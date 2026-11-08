@@ -232,9 +232,15 @@ func (m *model) View() tea.View {
 		request := m.activeRequest
 
 		// Method field.
+		method := request.Method
+
+		if m.editingMethod {
+			method = m.methodDraft
+		}
+
 		methodContent := strings.Join([]string{
 			mutedStyle.Render("Method"),
-			renderMethod(request.Method),
+			renderMethod(method),
 		}, "\n")
 
 		requestContent = append(
@@ -452,6 +458,16 @@ func (m *model) View() tea.View {
 			renderKeyBinding("esc", "Cancel"),
 		}
 
+	case m.editingMethod:
+		_, saveLabel := saveShortcut()
+
+		bindings = []string{
+			renderKeyBinding("j/↓", "Next method"),
+			renderKeyBinding("k/↑", "Previous method"),
+			renderKeyBinding(saveLabel, "Save"),
+			renderKeyBinding("esc", "Cancel"),
+		}
+
 	case m.editingHeaders:
 		bindings = []string{
 			renderKeyBinding("j/k", "Navigate"),
@@ -477,6 +493,14 @@ func (m *model) View() tea.View {
 		}
 
 		if m.focusedPanel == focusRequest &&
+			m.activeRequest != nil &&
+			m.selectedField == fieldMethod {
+
+			bindings = append(
+				bindings,
+				renderKeyBinding("enter", "Edit method"),
+			)
+		} else if m.focusedPanel == focusRequest &&
 			m.activeRequest != nil &&
 			m.selectedField == fieldURL {
 			bindings = append(
