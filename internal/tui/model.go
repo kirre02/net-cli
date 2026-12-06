@@ -33,6 +33,13 @@ const (
 	fieldBody
 )
 
+type responseTab int
+
+const (
+	responseTabBody responseTab = iota
+	responseTabHeaders
+)
+
 type headerEditField int
 
 const (
@@ -57,6 +64,8 @@ type model struct {
 	requests             []domain.Request
 	selectedRequestIndex int
 	activeRequest        *domain.Request
+
+	activeResponseTab responseTab
 
 	selectedField requestField
 

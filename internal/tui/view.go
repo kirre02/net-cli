@@ -442,34 +442,61 @@ func (m *model) View() tea.View {
 			responseContent,
 			fmt.Sprintf("Status: %d", m.response.StatusCode),
 			"",
-			mutedStyle.Render("Headers"),
 		)
 
-		headerKeys := make([]string, 0, len(m.response.Header))
-		for key := range m.response.Header {
-			headerKeys = append(headerKeys, key)
-		}
-		sort.Strings(headerKeys)
+		// Response tabs.
+		bodyTab := mutedStyle.Render("  Body  ")
+		headersTab := mutedStyle.Render("  Headers  ")
 
-		for _, key := range headerKeys {
-			responseContent = append(
-				responseContent,
-				key+": "+strings.Join(m.response.Header.Values(key), ", "),
-			)
+		if m.activeResponseTab == responseTabBody {
+			bodyTab = selectedCollectionStyle.Render("  Body  ")
+		} else {
+			headersTab = selectedCollectionStyle.Render("  Headers  ")
 		}
 
 		responseContent = append(
 			responseContent,
+			bodyTab+"  "+headersTab,
 			"",
-			mutedStyle.Render("Body"),
 		)
 
-		body := string(m.response.Body)
-		if body == "" {
-			body = mutedStyle.Render("Empty response body")
-		}
+		// Render the selected tab's content.
+		switch m.activeResponseTab {
+		case responseTabBody:
+			body := string(m.response.Body)
 
-		responseContent = append(responseContent, body)
+			if body == "" {
+				body = mutedStyle.Render("Empty response body")
+			}
+
+			responseContent = append(responseContent, body)
+
+		case responseTabHeaders:
+			headerKeys := make([]string, 0, len(m.response.Header))
+
+			for key := range m.response.Header {
+				headerKeys = append(headerKeys, key)
+			}
+
+			sort.Strings(headerKeys)
+
+			if len(headerKeys) == 0 {
+				responseContent = append(
+					responseContent,
+					mutedStyle.Render("No response headers"),
+				)
+			} else {
+				for _, key := range headerKeys {
+					responseContent = append(
+						responseContent,
+						key+": "+strings.Join(
+							m.response.Header.Values(key),
+							", ",
+						),
+					)
+				}
+			}
+		}
 
 	default:
 		responseContent = append(
@@ -553,6 +580,13 @@ func (m *model) View() tea.View {
 		bindings = []string{
 			renderKeyBinding("j/k", "Navigate"),
 			renderKeyBinding("h/l", "Switch panel"),
+		}
+
+		if m.focusedPanel == focusResponse && m.response != nil {
+			bindings = append(
+				bindings,
+				renderKeyBinding("←/→", "Switch tabs"),
+			)
 		}
 
 		if m.focusedPanel == focusRequest &&

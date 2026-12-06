@@ -123,6 +123,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.sending = false
 		m.response = msg.response
 		m.responseErr = msg.err
+		m.activeResponseTab = responseTabBody
 
 	case tea.PasteMsg:
 		if m.saving || !m.editingBody {
@@ -179,29 +180,53 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.err = nil
 			}
 
-		case "j", "down":
-			switch m.focusedPanel {
-			case focusSidebar:
+		case "j":
+			if m.focusedPanel == focusResponse {
+				if m.activeResponseTab < responseTabHeaders {
+					m.activeResponseTab++
+				}
+			} else if m.focusedPanel == focusSidebar {
 				m.moveSelection(1)
-			case focusRequest:
+			} else if m.focusedPanel == focusRequest {
 				m.moveRequestField(1)
 			}
 
-		case "k", "up":
-			switch m.focusedPanel {
-			case focusSidebar:
+		case "k":
+			if m.focusedPanel == focusResponse {
+				if m.activeResponseTab > responseTabBody {
+					m.activeResponseTab--
+				}
+			} else if m.focusedPanel == focusSidebar {
 				m.moveSelection(-1)
-			case focusRequest:
+			} else if m.focusedPanel == focusRequest {
 				m.moveRequestField(-1)
 			}
 
-		case "h", "left":
+		case "h":
 			if m.focusedPanel > focusSidebar {
 				m.focusedPanel--
 			}
 
-		case "l", "right":
+		case "l":
 			if m.focusedPanel < focusResponse {
+				m.focusedPanel++
+			}
+
+		case "left":
+			if m.focusedPanel == focusResponse {
+				if m.activeResponseTab > responseTabBody {
+					m.activeResponseTab--
+				}
+			} else if m.focusedPanel > focusSidebar {
+				m.focusedPanel--
+			}
+
+		case "right":
+			if m.focusedPanel == focusResponse {
+				if m.activeResponseTab < responseTabHeaders {
+					m.activeResponseTab++
+				}
+			} else if m.focusedPanel < focusResponse {
 				m.focusedPanel++
 			}
 
@@ -246,6 +271,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.sending = true
 				m.response = nil
 				m.responseErr = nil
+				m.activeResponseTab = responseTabBody
 
 				return m, sendRequest(m.client, &request)
 			}
