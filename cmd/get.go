@@ -39,7 +39,7 @@ var getCmd = &cobra.Command{
 		}
 
 		if len(res.Body) > 0 && res.Body[len(res.Body)-1] != '\n' {
-			fmt.Println(cmd.OutOrStdout())
+			fmt.Fprintln(cmd.OutOrStdout())
 		}
 
 		return nil
