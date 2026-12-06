@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"fmt"
+	"sort"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -417,20 +419,75 @@ func (m *model) View() tea.View {
 	responseHeight := availableHeight - requestHeight
 	responseContentHeight := responseHeight - panelStyle.GetVerticalFrameSize()
 
+	responseContent := []string{
+		titleStyle.Render("Response"),
+		"",
+	}
+
+	switch {
+	case m.sending:
+		responseContent = append(
+			responseContent,
+			mutedStyle.Render("Sending request..."),
+		)
+
+	case m.responseErr != nil:
+		responseContent = append(
+			responseContent,
+			mutedStyle.Render("Request failed: "+m.responseErr.Error()),
+		)
+
+	case m.response != nil:
+		responseContent = append(
+			responseContent,
+			fmt.Sprintf("Status: %d", m.response.StatusCode),
+			"",
+			mutedStyle.Render("Headers"),
+		)
+
+		headerKeys := make([]string, 0, len(m.response.Header))
+		for key := range m.response.Header {
+			headerKeys = append(headerKeys, key)
+		}
+		sort.Strings(headerKeys)
+
+		for _, key := range headerKeys {
+			responseContent = append(
+				responseContent,
+				key+": "+strings.Join(m.response.Header.Values(key), ", "),
+			)
+		}
+
+		responseContent = append(
+			responseContent,
+			"",
+			mutedStyle.Render("Body"),
+		)
+
+		body := string(m.response.Body)
+		if body == "" {
+			body = mutedStyle.Render("Empty response body")
+		}
+
+		responseContent = append(responseContent, body)
+
+	default:
+		responseContent = append(
+			responseContent,
+			mutedStyle.Render("No response yet. Select a request and press s to send."),
+		)
+	}
+
 	responsePanel := panelStyle.
 		Width(panelContentWidth).
 		Height(responseHeight).
 		BorderForeground(responseBorder).
 		Render(fitContent(
-			lipgloss.JoinVertical(
-				lipgloss.Left,
-				titleStyle.Render("Response"),
-				"",
-				mutedStyle.Render("Response data will appear here."),
-			),
+			strings.Join(responseContent, "\n"),
 			panelContentWidth,
 			responseContentHeight,
 		))
+
 	// Combine main panels.
 	main := lipgloss.JoinVertical(
 		lipgloss.Left,
@@ -447,6 +504,11 @@ func (m *model) View() tea.View {
 	case m.saving:
 		bindings = []string{
 			mutedStyle.Render("Saving request..."),
+		}
+
+	case m.sending:
+		bindings = []string{
+			mutedStyle.Render("Sending request..."),
 		}
 
 	case m.editingURL:
@@ -479,6 +541,7 @@ func (m *model) View() tea.View {
 
 	case m.editingBody:
 		_, saveLabel := saveShortcut()
+
 		bindings = []string{
 			renderKeyBinding("←/→/↑/↓", "Move cursor"),
 			renderKeyBinding("enter", "New line"),
@@ -490,6 +553,15 @@ func (m *model) View() tea.View {
 		bindings = []string{
 			renderKeyBinding("j/k", "Navigate"),
 			renderKeyBinding("h/l", "Switch panel"),
+		}
+
+		if m.focusedPanel == focusRequest &&
+			m.activeRequest != nil &&
+			m.sidebarMode == sidebarRequests {
+			bindings = append(
+				bindings,
+				renderKeyBinding("s", "Send request"),
+			)
 		}
 
 		if m.focusedPanel == focusRequest &&
@@ -517,7 +589,6 @@ func (m *model) View() tea.View {
 		} else if m.focusedPanel == focusRequest &&
 			m.activeRequest != nil &&
 			m.selectedField == fieldBody {
-
 			bindings = append(
 				bindings,
 				renderKeyBinding("enter", "Edit body"),
@@ -528,6 +599,7 @@ func (m *model) View() tea.View {
 				renderKeyBinding("enter", "Select"),
 			)
 		}
+
 		if m.sidebarMode == sidebarRequests {
 			bindings = append(bindings, renderKeyBinding("esc", "Back"))
 		}

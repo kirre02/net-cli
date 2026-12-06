@@ -3,12 +3,14 @@ package tui
 import (
 	"context"
 	"errors"
+	"net/http"
 	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/kirre02/net-cli/internal/domain"
+	"github.com/kirre02/net-cli/internal/httpclient"
 	"github.com/kirre02/net-cli/internal/storage"
 )
 
@@ -26,6 +28,11 @@ type requestsLoadedMsg struct {
 type requestSavedMsg struct {
 	request *domain.Request
 	err     error
+}
+
+type requestSentMsg struct {
+	response *httpclient.Response
+	err      error
 }
 
 var supportedMethods = []domain.HTTPMethod{
@@ -112,6 +119,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		m.err = nil
 
+	case requestSentMsg:
+		m.sending = false
+		m.response = msg.response
+		m.responseErr = msg.err
+
 	case tea.PasteMsg:
 		if m.saving || !m.editingBody {
 			return m, nil
@@ -126,6 +138,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case tea.KeyPressMsg:
 		if m.saving {
+			return m, nil
+		}
+
+		if m.sending {
 			return m, nil
 		}
 
@@ -215,6 +231,23 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				case fieldMethod:
 					m.startMethodEditing()
 				}
+			}
+		case "s":
+			if m.focusedPanel == focusRequest &&
+				m.sidebarMode == sidebarRequests &&
+				m.activeRequest != nil &&
+				!m.sending {
+
+				request := *m.activeRequest
+
+				// Copy headers so the command uses a stable snapshot.
+				request.Headers = cloneHeaders(request.Headers)
+
+				m.sending = true
+				m.response = nil
+				m.responseErr = nil
+
+				return m, sendRequest(m.client, &request)
 			}
 		}
 	}
@@ -789,6 +822,32 @@ func (m *model) updateActiveRequest() {
 	}
 
 	m.activeRequest = &m.requests[m.selectedRequestIndex]
+}
+
+func sendRequest(
+	client *httpclient.Client,
+	request *domain.Request,
+) tea.Cmd {
+	return func() tea.Msg {
+		headers := make(http.Header, len(request.Headers))
+
+		for key, value := range request.Headers {
+			headers.Set(key, value)
+		}
+
+		response, err := client.DoRequest(
+			context.Background(),
+			string(request.Method),
+			request.URL,
+			[]byte(request.Body),
+			headers,
+		)
+
+		return requestSentMsg{
+			response: response,
+			err:      err,
+		}
+	}
 }
 
 func (m *model) moveSelection(delta int) {

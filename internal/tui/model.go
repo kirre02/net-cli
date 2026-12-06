@@ -2,8 +2,10 @@ package tui
 
 import (
 	"sort"
+	"time"
 
 	"github.com/kirre02/net-cli/internal/domain"
+	"github.com/kirre02/net-cli/internal/httpclient"
 	"github.com/kirre02/net-cli/internal/storage"
 )
 
@@ -42,6 +44,12 @@ const requestFieldCount = fieldBody + 1
 
 type model struct {
 	store *storage.SQLite
+
+	client *httpclient.Client
+
+	sending     bool
+	response    *httpclient.Response
+	responseErr error
 
 	collections        []domain.Collection
 	selectedCollection int
@@ -89,6 +97,7 @@ type model struct {
 func initialModel(store *storage.SQLite) *model {
 	return &model{
 		store:         store,
+		client:        httpclient.NewClient(10 * time.Second),
 		focusedPanel:  focusSidebar,
 		sidebarMode:   sidebarCollections,
 		selectedField: fieldMethod,
