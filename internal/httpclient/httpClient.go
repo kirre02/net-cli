@@ -90,6 +90,10 @@ func (c *Client) do(
 	}, nil
 }
 
+func (c *Client) DoRequest(ctx context.Context, method string, rawUrl string, body []byte, headers http.Header) (*Response, error) {
+	return c.do(ctx, method, rawUrl, body, headers)
+}
+
 func (c *Client) GetRequest(
 	ctx context.Context,
 	rawUrl string,
@@ -123,11 +127,11 @@ func (c *Client) PutRequest(
 }
 
 func (c *Client) PutRequestWithHeaders(
-	context context.Context,
+	ctx context.Context,
 	rawURL string,
 	payload []byte,
 	headers http.Header) (*Response, error) {
-	return c.do(context, http.MethodPut, rawURL, payload, headers)
+	return c.do(ctx, http.MethodPut, rawURL, payload, headers)
 }
 
 func (c *Client) DeleteRequest(
