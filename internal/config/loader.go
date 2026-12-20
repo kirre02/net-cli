@@ -17,11 +17,17 @@ func Load(path string) (*Config, error) {
 	} else {
 		v.SetConfigName("config")
 		v.SetConfigType("yaml")
-		v.SetConfigFile(".")
+		v.AddConfigPath(".")
 	}
 
 	if err := v.ReadInConfig(); err != nil {
-		return nil, fmt.Errorf("reading config: %w", err)
+		if _, ok := err.(viper.ConfigFileNotFoundError); ok {
+			return nil, fmt.Errorf(
+				"config file not found (looked for config.yaml in the current directory); use --config to specify a file",
+			)
+		}
+
+		return nil, fmt.Errorf("reading config file: %w", err)
 	}
 
 	var cfg Config
