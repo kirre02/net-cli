@@ -3,22 +3,21 @@ package cmd
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"time"
 
-	"github.com/kirre02/net-cli/internal/config"
 	"github.com/kirre02/net-cli/internal/httpclient"
+	"github.com/kirre02/net-cli/internal/runner"
 	"github.com/spf13/cobra"
 )
 
 var getCmd = &cobra.Command{
 	Use:   "get [url]",
-	Short: "Run configured GET requests or a single URL",
+	Short: "Run GET requests over HTTP",
 	Args:  cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		client := httpclient.NewClient(10 * time.Second)
 
-		// Preserve support for running a single URL directly.
+		// Run a one-off request if a URL is provided.
 		if len(args) == 1 {
 			res, err := client.GetRequest(cmd.Context(), args[0])
 			if err != nil {
@@ -28,54 +27,25 @@ var getCmd = &cobra.Command{
 			return printResponse(cmd, res)
 		}
 
-		cfg, err := config.Load(cfgFile)
+		// Otherwise, execute configured GET requests.
+		results, err := runner.Run(
+			cmd.Context(),
+			cfgFile,
+			http.MethodGet,
+			client,
+		)
 		if err != nil {
 			return err
 		}
 
-		requestCount := 0
+		for _, result := range results {
+			fmt.Fprintf(cmd.OutOrStdout(), "Request: %s\n", result.Name)
 
-		for _, request := range cfg.Requests {
-			if request.Method != http.MethodGet {
-				continue
-			}
-
-			requestURL, err := url.JoinPath(request.URL, request.Endpoint)
-			if err != nil {
-				return fmt.Errorf("request %q: building URL: %w", request.Name, err)
-			}
-
-			headers := make(http.Header)
-			for _, header := range request.Headers {
-				headers.Set(header.Key, header.Value)
-			}
-
-			res, err := client.DoRequest(
-				cmd.Context(),
-				request.Method,
-				requestURL,
-				[]byte(request.Body),
-				headers,
-			)
-			if err != nil {
-				return fmt.Errorf("request %q failed: %w", request.Name, err)
-			}
-
-			if requestCount > 0 {
-				fmt.Fprintln(cmd.OutOrStdout())
-			}
-
-			fmt.Fprintf(cmd.OutOrStdout(), "Request: %s\n", request.Name)
-
-			if err := printResponse(cmd, res); err != nil {
+			if err := printResponse(cmd, result.Response); err != nil {
 				return err
 			}
 
-			requestCount++
-		}
-
-		if requestCount == 0 {
-			return fmt.Errorf("no GET requests found in config")
+			fmt.Fprintln(cmd.OutOrStdout())
 		}
 
 		return nil
