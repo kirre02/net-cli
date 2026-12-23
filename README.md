@@ -1,67 +1,159 @@
 # net-cli
-net-cli is a really simple cli tool for making http calls which makes it easy to test your api.
-## Reason
-Reason for why I made this cli-tool is because I wanted make a cli tool that works in a similar fashion as thunderclient while still being really simple as it does not bear as much functionality as thunderclient.
 
-## Examples
-For example we could run the get command that runs a GET request.
-```bash
-$ net-cli get https://jsonplaceholder.typicode.com/posts/10
-```
-and you should get a response that looks similar to this.
-```bash
-$ Response:
-{
-  "body": "quo et expedita modi cum officia vel magni\ndoloribus qui repudiandae\nvero nisi sit\nquos veniam quod sed accusamus veritatis error",
-  "id": 10,
-  "title": "optio molestias id quia eum",
-  "userId": 1
-}
-```
-or you could just add the url into a config file that is called net-cli.json that can contain both a payload and a url.
-we can show an example of the previous example where the url is in the config file
+A small HTTP client for the terminal, for testing your APIs. Send one-off requests, run saved requests from a YAML file, or work in an interactive TUI.
 
-so inside the config file we have
-
-```json
-{
-  "url":"https://jsonplaceholder.typicode.com/posts/10"
-}
-```
-
-and then we run
-```bash
-$ net-cli get --config net-cli.json
-```
-and we get a the same response as before.
+The idea is something like Thunder Client, but in the terminal and much simpler.
 
 ## Installation
-### github releases
-to install you could download the binary from the github releases like this.
-```bash
-$ wget https://github.com/kirre02/net-cli/releases/download/0.1.0/net-cli_0.1.0_linux_amd64.tar.gz
-```
 
-Then you need to extract the binary from the net-cli_0.1.0_linux_amd64.tar.gz file.
-```bash
-$ tar -xzf net-cli_0.1.0_linux_amd64.tar.gz
-```
-After you have unpacked the binary you can then move it to your /bin folder.
-```bash
-$ sudo mv "./net-cli" "$HOME/bin"
-```
-### install script
-You could also just git clone the repository into a local machine and run the ```install.sh``` script like in this example below.
+### Homebrew
 
 ```bash
-$ git clone https://github.com/kirre02/net-cli.git --depth=1
+brew install kirre02/tap/net-cli
 ```
-and the you can run the install script
+
+### GitHub releases
+
+Download an archive for macOS or Linux from the [releases page](https://github.com/kirre02/net-cli/releases). For example, on Linux (amd64):
+
 ```bash
-$ ./install.sh
+wget https://github.com/kirre02/net-cli/releases/download/0.2.0/net-cli_0.2.0_linux_amd64.tar.gz
+tar -xzf net-cli_0.2.0_linux_amd64.tar.gz
+sudo mv net-cli /usr/local/bin/
 ```
-if successfull you should get a message that says
+
+### From source
+
+Requires Go (see `go.mod` for the version). The script builds the binary and moves it to `/usr/local/bin`.
+
 ```bash
-"Installation complete! The binary has been updated."
+git clone --depth=1 https://github.com/kirre02/net-cli.git
+cd net-cli
+./install.sh
 ```
-**_NOTE:_** this script only works for Linux and macOS
+
+## Usage
+
+### One-off requests
+
+```bash
+net-cli get https://jsonplaceholder.typicode.com/posts/10
+net-cli post https://jsonplaceholder.typicode.com/posts --body '{"title":"hello"}'
+net-cli put https://jsonplaceholder.typicode.com/posts/1 -b '{"title":"updated"}'
+net-cli delete https://jsonplaceholder.typicode.com/posts/1
+```
+
+The output is the status code followed by the response body. One-off `post` and `put` requests are sent with `Content-Type: application/json`.
+
+### Requests from a config file
+
+Define your requests in `config.yaml`:
+
+```yaml
+requests:
+  - name: Get posts
+    url: https://jsonplaceholder.typicode.com
+    endpoint: /posts
+    method: GET
+    headers:
+      - key: Accept
+        value: application/json
+
+  - name: Get single post
+    url: https://jsonplaceholder.typicode.com
+    endpoint: /posts/1
+    method: GET
+    headers:
+      - key: Accept
+        value: application/json
+
+  - name: Create post
+    url: https://jsonplaceholder.typicode.com
+    endpoint: /posts
+    method: POST
+    headers:
+      - key: Content-Type
+        value: application/json
+    body: |
+      {
+        "title": "My post",
+        "body": "Hello world",
+        "userId": 1
+      }
+
+  - name: Update post
+    url: https://jsonplaceholder.typicode.com
+    endpoint: /posts/1
+    method: PUT
+    headers:
+      - key: Content-Type
+        value: application/json
+    body: |
+      {
+        "title": "Updated post",
+        "body": "New content",
+        "userId": 1
+      }
+
+  - name: Delete post
+    url: https://jsonplaceholder.typicode.com
+    endpoint: /posts/1
+    method: DELETE
+```
+
+Each command runs **all** requests in the file that match its method:
+
+```bash
+net-cli get                       # uses ./config.yaml
+net-cli post --config api.yaml    # uses another file
+```
+
+| Field      | Required | Description                        |
+|------------|----------|------------------------------------|
+| `name`     | yes      | Label shown in the output          |
+| `method`   | yes      | `GET`, `POST`, `PUT` or `DELETE`   |
+| `url`      | yes      | Full `http` or `https` URL         |
+| `endpoint` | no       | Path appended to `url`             |
+| `headers`  | no       | List of `key` / `value` pairs      |
+| `body`     | no       | Request body as a string           |
+
+### Interactive TUI (early version)
+
+```bash
+net-cli tui
+```
+
+Browse stored collections, edit requests, send them and inspect the response body and headers.
+
+| Key                   | Action                                  |
+|-----------------------|-----------------------------------------|
+| `j` / `k`             | Move down / up                          |
+| `h` / `l`             | Switch panel                            |
+| `enter`               | Open a collection or edit a field       |
+| `s`                   | Send the request (from the request panel) |
+| `←` / `→`             | Switch response tabs                    |
+| `a` / `e` / `d`       | Add / edit / delete a header            |
+| `⌘+S` (macOS), `Super+S` (Linux) | Save changes                 |
+| `esc`                 | Back or cancel                          |
+| `q`                   | Quit                                    |
+
+Saving requires a terminal that passes the `⌘` / `Super` key through to applications.
+
+Data is stored in a SQLite database, `net-cli/net-cli.db`, in your user config directory (`~/Library/Application Support` on macOS, usually `~/.config` on Linux).
+
+Collections and requests can't be created from the TUI yet, so it starts out empty. To load sample data on macOS, run `net-cli tui` once, quit, and then run this from a clone of the repository (requires `sqlite3`):
+
+```bash
+./scripts/seed.sh
+```
+
+## Development
+
+```bash
+just build   # builds bin/net-cli
+just test    # runs the tests
+```
+
+## License
+
+See [LICENSE](LICENSE).
